@@ -1,26 +1,32 @@
-import { kv } from '@vercel/kv';
+import { list, put, del } from '@vercel/blob';
 import { InspireItem } from './types';
 
-const KEY = 'inspo:items';
+const META_PREFIX = 'meta/';
 
 export async function getAllImages(): Promise<InspireItem[]> {
   try {
-    const items = await kv.lrange<InspireItem>(KEY, 0, -1);
-    return (items ?? []).filter(Boolean);
+    const { blobs } = await list({ prefix: META_PREFIX });
+    if (blobs.length === 0) return [];
+    const items = await Promise.all(
+      blobs.map((b) => fetch(b.url).then((r) => r.json() as Promise<InspireItem>))
+    );
+    return items.sort(
+      (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
+    );
   } catch {
     return [];
   }
 }
 
 export async function addImage(item: InspireItem): Promise<void> {
-  await kv.lpush(KEY, item);
+  await put(`${META_PREFIX}${item.id}.json`, JSON.stringify(item), {
+    access: 'public',
+    contentType: 'application/json',
+    addRandomSuffix: false,
+  });
 }
 
 export async function deleteImage(id: string): Promise<void> {
-  const items = await getAllImages();
-  const filtered = items.filter((i) => i.id !== id);
-  await kv.del(KEY);
-  if (filtered.length > 0) {
-    await kv.rpush(KEY, ...filtered);
-  }
+  const { blobs } = await list({ prefix: `${META_PREFIX}${id}` });
+  await Promise.all(blobs.map((b) => del(b.url)));
 }
