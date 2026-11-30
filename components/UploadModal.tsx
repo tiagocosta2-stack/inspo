@@ -76,10 +76,9 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
         upload(pathname, file, {
           access: 'public',
           handleUploadUrl: '/api/upload',
-          multipart: true,
         }),
         new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('Upload timed out after 30s — check browser console for details')), 30000)
+          setTimeout(() => reject(new Error('Upload timed out after 60s')), 60000)
         ),
       ]);
 
