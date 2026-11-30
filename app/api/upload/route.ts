@@ -1,26 +1,29 @@
-import { put } from '@vercel/blob';
+import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
+import { NextRequest, NextResponse } from 'next/server';
+import { ACCEPTED_TYPES } from '@/lib/types';
 
-export const runtime = 'edge';
+export async function POST(request: NextRequest) {
+  const body = await request.json() as HandleUploadBody;
 
-export async function POST(request: Request) {
-  const contentType = request.headers.get('content-type') ?? 'application/octet-stream';
-  const id = request.headers.get('x-upload-id');
-  const filename = request.headers.get('x-filename') ?? 'upload';
-
-  if (!id) {
-    return Response.json({ error: 'x-upload-id required' }, { status: 400 });
+  // The CDN calls this endpoint after upload to unblock the browser's PUT.
+  // We save metadata separately via /api/metadata so we don't need this callback.
+  // Always return 200 so the CDN completes and responds to the browser.
+  if (body.type === 'blob.upload-completed') {
+    return NextResponse.json({ type: 'blob.upload-completed', response: 'ok' });
   }
 
-  const ext = filename.split('.').pop()?.toLowerCase() ?? 'bin';
-
   try {
-    const blob = await put(`media/${id}.${ext}`, request.body!, {
-      access: 'public',
-      contentType,
-      addRandomSuffix: false,
+    const jsonResponse = await handleUpload({
+      body,
+      request,
+      onBeforeGenerateToken: async () => ({
+        allowedContentTypes: [...ACCEPTED_TYPES.image, ...ACCEPTED_TYPES.video],
+        maximumSizeInBytes: 500 * 1024 * 1024,
+      }),
+      onUploadCompleted: async () => {},
     });
-    return Response.json({ url: blob.url });
+    return NextResponse.json(jsonResponse);
   } catch (err) {
-    return Response.json({ error: String(err) }, { status: 500 });
+    return NextResponse.json({ error: String(err) }, { status: 500 });
   }
 }

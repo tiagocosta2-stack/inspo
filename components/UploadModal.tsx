@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, DragEvent } from 'react';
 import { v4 as uuidv4 } from 'uuid';
+import { upload } from '@vercel/blob/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -71,18 +72,11 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
       const ext = file.name.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'png');
       const pathname = `media/${id}.${ext}`;
 
-      // Upload via same-origin edge function — no CORS, streams directly to Vercel Blob
-      const uploadRes = await fetch('/api/upload', {
-        method: 'POST',
-        body: file,
-        headers: {
-          'Content-Type': file.type,
-          'x-upload-id': id,
-          'x-filename': file.name,
-        },
+      const blob = await upload(`media/${id}.${ext}`, file, {
+        access: 'public',
+        handleUploadUrl: '/api/upload',
       });
-      if (!uploadRes.ok) throw new Error(`Upload failed: ${await uploadRes.text()}`);
-      const { url } = await uploadRes.json();
+      const url = blob.url;
 
       const item: InspireItem = {
         id,
