@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback, DragEvent } from 'react';
-import { put } from '@vercel/blob/client';
+import { upload } from '@vercel/blob/client';
 import { v4 as uuidv4 } from 'uuid';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -72,19 +72,9 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
       const ext = file.name.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'png');
       const pathname = `media/${id}.${ext}`;
 
-      // Step 1: get a signed client token from our server (no webhook needed)
-      const tokenRes = await fetch('/api/upload-token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pathname, contentType: file.type || 'image/png' }),
-      });
-      if (!tokenRes.ok) throw new Error('Failed to get upload token');
-      const { clientToken } = await tokenRes.json();
-
-      // Step 2: upload directly to Vercel Blob using the token (bypasses server, no webhook)
-      const blob = await put(pathname, file, {
+      const blob = await upload(pathname, file, {
         access: 'public',
-        token: clientToken,
+        handleUploadUrl: '/api/upload',
         multipart: true,
       });
 
