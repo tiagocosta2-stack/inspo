@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, DragEvent } from 'react';
 import { v4 as uuidv4 } from 'uuid';
+import { upload } from '@vercel/blob/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -71,42 +72,12 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
       const ext = file.name.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'png');
       const pathname = `media/${id}.${ext}`;
 
-      // 1. Get client token
-      const tokenRes = await fetch('/api/upload', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'blob.generate-client-token',
-          payload: { pathname, callbackUrl: `${window.location.origin}/api/upload`, multipart: false },
-        }),
+      const blob = await upload(`media/${id}.${ext}`, file, {
+        access: 'public',
+        handleUploadUrl: '/api/upload',
+        contentType: file.type || (mediaType === 'video' ? 'video/mp4' : 'image/png'),
       });
-      if (!tokenRes.ok) throw new Error(`Token failed: ${await tokenRes.text()}`);
-      const { clientToken } = await tokenRes.json();
-
-      // 2. PUT directly to CDN — show actual error instead of retrying silently
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 30000);
-      let url: string;
-      try {
-        const putRes = await fetch(`https://blob.vercel-storage.com/${pathname}`, {
-          method: 'PUT',
-          headers: {
-            authorization: `Bearer ${clientToken}`,
-            'x-api-version': '7',
-            'x-content-type': file.type || (mediaType === 'video' ? 'video/mp4' : 'image/png'),
-          },
-          body: file,
-          signal: ctrl.signal,
-        });
-        clearTimeout(timer);
-        const body = await putRes.text();
-        if (!putRes.ok) throw new Error(`CDN ${putRes.status}: ${body}`);
-        url = JSON.parse(body).url;
-      } catch (e) {
-        clearTimeout(timer);
-        if ((e as Error).name === 'AbortError') throw new Error('CDN timed out after 30s');
-        throw e;
-      }
+      const url = blob.url;
 
       const item: InspireItem = {
         id,
