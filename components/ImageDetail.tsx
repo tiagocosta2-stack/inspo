@@ -56,7 +56,7 @@ export default function ImageDetail({ image, onClose }: Props) {
           </p>
 
           <div className="mb-5">
-            {image.source && <MetaRow label="Source" value={image.source} />}
+            {image.product && <MetaRow label="Product" value={image.product} />}
             {tags.platform && <MetaRow label="Platform" value={tags.platform} />}
             {tags.style && <MetaRow label="Style" value={tags.style} />}
             {tags.colorScheme && <MetaRow label="Color" value={tags.colorScheme} />}

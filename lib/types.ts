@@ -13,7 +13,7 @@ export interface InspireItem {
   url: string;
   mediaType: 'image' | 'video';
   title: string;
-  source: string;
+  product: string;
   uploadedAt: string;
   tags: MediaTags;
 }
