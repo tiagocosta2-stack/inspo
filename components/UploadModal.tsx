@@ -71,22 +71,28 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
       const ext = file.name.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'png');
       const pathname = `media/${id}.${ext}`;
 
-      // Step 1: get a scoped client token from our server
-      const tokenRes = await fetch('/api/upload-token', {
+      // Step 1: get a client token from handleUpload (sets up correct CORS on CDN)
+      const tokenRes = await fetch('/api/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pathname, contentType: file.type }),
+        body: JSON.stringify({
+          type: 'blob.generate-client-token',
+          payload: { pathname, callbackUrl: window.location.origin + '/api/upload' },
+        }),
       });
       if (!tokenRes.ok) throw new Error(`Token error: ${await tokenRes.text()}`);
       const { clientToken } = await tokenRes.json();
 
-      // Step 2: PUT file directly to Vercel Blob CDN — no serverless limit, no callback
+      // Step 2: PUT file directly to Vercel Blob CDN with exact headers the SDK uses
+      const storeId = clientToken.split('_')[3] ?? '';
       const putRes = await fetch(`https://blob.vercel-storage.com/${pathname}`, {
         method: 'PUT',
         headers: {
-          Authorization: `Bearer ${clientToken}`,
+          authorization: `Bearer ${clientToken}`,
+          'x-api-version': '7',
           'x-content-type': file.type,
-          'x-access': 'public',
+          'x-api-blob-request-id': `${storeId}:${Date.now()}:${Math.random().toString(16).slice(2)}`,
+          'x-api-blob-request-attempt': '0',
         },
         body: file,
       });
