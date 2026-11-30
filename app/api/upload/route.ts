@@ -1,34 +1,22 @@
-import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
-import { NextRequest, NextResponse } from 'next/server';
-import { ACCEPTED_TYPES } from '@/lib/types';
+import { put } from '@vercel/blob';
+import { NextRequest } from 'next/server';
+
+export const runtime = 'edge';
 
 export async function POST(request: NextRequest) {
-  let body: HandleUploadBody;
-  try {
-    body = (await request.json()) as HandleUploadBody;
-  } catch (err) {
-    console.error('[upload] failed to parse body:', err);
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
-  }
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get('id');
+  const filename = searchParams.get('filename') || 'upload';
+  const contentType = request.headers.get('content-type') || 'application/octet-stream';
 
-  console.log('[upload] type:', (body as { type?: string }).type);
+  if (!id) return Response.json({ error: 'id required' }, { status: 400 });
 
-  try {
-    const jsonResponse = await handleUpload({
-      body,
-      request,
-      onBeforeGenerateToken: async () => ({
-        allowedContentTypes: [...ACCEPTED_TYPES.image, ...ACCEPTED_TYPES.video],
-        maximumSizeInBytes: 500 * 1024 * 1024,
-      }),
-      onUploadCompleted: async ({ blob }) => {
-        console.log('[upload] completed:', blob.url);
-      },
-    });
-    console.log('[upload] response ok');
-    return NextResponse.json(jsonResponse);
-  } catch (err) {
-    console.error('[upload] handleUpload error:', err);
-    return NextResponse.json({ error: String(err) }, { status: 500 });
-  }
+  const ext = filename.split('.').pop() || 'bin';
+
+  const blob = await put(`media/${id}.${ext}`, request.body!, {
+    access: 'public',
+    contentType,
+  });
+
+  return Response.json({ url: blob.url });
 }

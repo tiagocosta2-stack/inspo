@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback, DragEvent } from 'react';
-import { upload } from '@vercel/blob/client';
 import { v4 as uuidv4 } from 'uuid';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -70,17 +69,16 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
     try {
       const id = uuidv4();
       const ext = file.name.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'png');
-      const pathname = `media/${id}.${ext}`;
 
-      const blob = await Promise.race([
-        upload(pathname, file, {
-          access: 'public',
-          handleUploadUrl: '/api/upload',
-        }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('Upload timed out after 60s')), 60000)
-        ),
-      ]);
+      // Stream file directly to Vercel Blob via edge function — no size limit, no webhooks
+      const uploadRes = await fetch(
+        `/api/upload?id=${id}&filename=${encodeURIComponent(file.name)}`,
+        { method: 'POST', body: file, headers: { 'Content-Type': file.type } }
+      );
+      if (!uploadRes.ok) throw new Error(`Upload failed: ${await uploadRes.text()}`);
+      const { url } = await uploadRes.json();
+
+      const blob = { url };
 
       const item: InspireItem = {
         id,
