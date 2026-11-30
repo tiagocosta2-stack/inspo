@@ -82,7 +82,6 @@ export default function HomePage() {
         </Button>
       </header>
 
-      <FilterBar filters={filters} onToggle={toggleFilter} />
 
       <main className="px-5 pb-16">
         <Gallery images={filteredImages} loading={loading} onSelect={setSelectedImage} />
