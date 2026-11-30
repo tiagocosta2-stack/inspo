@@ -71,33 +71,18 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
       const ext = file.name.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'png');
       const pathname = `media/${id}.${ext}`;
 
-      // Step 1: get a client token from handleUpload (sets up correct CORS on CDN)
-      const tokenRes = await fetch('/api/upload', {
+      // Upload via same-origin edge function — no CORS, streams directly to Vercel Blob
+      const uploadRes = await fetch('/api/upload', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'blob.generate-client-token',
-          payload: { pathname, callbackUrl: window.location.origin + '/api/upload' },
-        }),
-      });
-      if (!tokenRes.ok) throw new Error(`Token error: ${await tokenRes.text()}`);
-      const { clientToken } = await tokenRes.json();
-
-      // Step 2: PUT file directly to Vercel Blob CDN with exact headers the SDK uses
-      const storeId = clientToken.split('_')[3] ?? '';
-      const putRes = await fetch(`https://blob.vercel-storage.com/${pathname}`, {
-        method: 'PUT',
-        headers: {
-          authorization: `Bearer ${clientToken}`,
-          'x-api-version': '7',
-          'x-content-type': file.type,
-          'x-api-blob-request-id': `${storeId}:${Date.now()}:${Math.random().toString(16).slice(2)}`,
-          'x-api-blob-request-attempt': '0',
-        },
         body: file,
+        headers: {
+          'Content-Type': file.type,
+          'x-upload-id': id,
+          'x-filename': file.name,
+        },
       });
-      if (!putRes.ok) throw new Error(`Upload failed: ${putRes.status} ${await putRes.text()}`);
-      const { url } = await putRes.json();
+      if (!uploadRes.ok) throw new Error(`Upload failed: ${await uploadRes.text()}`);
+      const { url } = await uploadRes.json();
 
       const item: InspireItem = {
         id,
