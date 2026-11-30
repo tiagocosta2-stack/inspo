@@ -2,7 +2,6 @@
 
 import { useState, useRef, useEffect, useCallback, DragEvent } from 'react';
 import { v4 as uuidv4 } from 'uuid';
-import { upload } from '@vercel/blob/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -72,14 +71,31 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
       const ext = file.name.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'png');
       const pathname = `media/${id}.${ext}`;
 
-      const blob = await upload(pathname, file, {
-        access: 'public',
-        handleUploadUrl: '/api/upload',
+      // Step 1: get a scoped client token from our server
+      const tokenRes = await fetch('/api/upload-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pathname, contentType: file.type }),
       });
+      if (!tokenRes.ok) throw new Error(`Token error: ${await tokenRes.text()}`);
+      const { clientToken } = await tokenRes.json();
+
+      // Step 2: PUT file directly to Vercel Blob CDN — no serverless limit, no callback
+      const putRes = await fetch(`https://blob.vercel-storage.com/${pathname}`, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${clientToken}`,
+          'x-content-type': file.type,
+          'x-access': 'public',
+        },
+        body: file,
+      });
+      if (!putRes.ok) throw new Error(`Upload failed: ${putRes.status} ${await putRes.text()}`);
+      const { url } = await putRes.json();
 
       const item: InspireItem = {
         id,
-        url: blob.url,
+        url,
         mediaType,
         title: title.trim(),
         product: product.trim(),
