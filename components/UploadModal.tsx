@@ -72,11 +72,16 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
       const ext = file.name.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'png');
       const pathname = `media/${id}.${ext}`;
 
-      const blob = await upload(pathname, file, {
-        access: 'public',
-        handleUploadUrl: '/api/upload',
-        multipart: true,
-      });
+      const blob = await Promise.race([
+        upload(pathname, file, {
+          access: 'public',
+          handleUploadUrl: '/api/upload',
+          multipart: true,
+        }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Upload timed out after 30s — check browser console for details')), 30000)
+        ),
+      ]);
 
       const item: InspireItem = {
         id,
