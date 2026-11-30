@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback, DragEvent } from 'react';
+import { upload } from '@vercel/blob/client';
+import { v4 as uuidv4 } from 'uuid';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -129,15 +131,33 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
     setError(null);
     setUploading(true);
     try {
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('title', title.trim());
-      fd.append('source', source.trim());
-      fd.append('tags', JSON.stringify(tags));
+      const id = uuidv4();
+      const ext = file.name.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'png');
 
-      const res = await fetch('/api/upload', { method: 'POST', body: fd });
-      if (!res.ok) throw new Error(await res.text());
-      const item: InspireItem = await res.json();
+      // Upload file directly from browser to Vercel Blob (bypasses function size limit)
+      const blob = await upload(`media/${id}.${ext}`, file, {
+        access: 'public',
+        handleUploadUrl: '/api/upload',
+      });
+
+      const item: InspireItem = {
+        id,
+        url: blob.url,
+        mediaType,
+        title: title.trim(),
+        source: source.trim(),
+        uploadedAt: new Date().toISOString(),
+        tags,
+      };
+
+      // Save metadata separately (small JSON payload, no size issues)
+      const res = await fetch('/api/metadata', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item),
+      });
+      if (!res.ok) throw new Error('Failed to save metadata');
+
       onUploaded(item);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed');
