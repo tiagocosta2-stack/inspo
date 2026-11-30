@@ -75,6 +75,7 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
       const blob = await upload(`media/${id}.${ext}`, file, {
         access: 'public',
         handleUploadUrl: '/api/upload',
+        contentType: file.type || (mediaType === 'video' ? 'video/mp4' : 'image/png'),
       });
       const url = blob.url;
 
