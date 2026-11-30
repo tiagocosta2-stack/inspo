@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, DragEvent } from 'react';
 import { v4 as uuidv4 } from 'uuid';
+import { upload } from '@vercel/blob/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -69,16 +70,12 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
     try {
       const id = uuidv4();
       const ext = file.name.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'png');
+      const pathname = `media/${id}.${ext}`;
 
-      // Stream file directly to Vercel Blob via edge function — no size limit, no webhooks
-      const uploadRes = await fetch(
-        `/api/upload?id=${id}&filename=${encodeURIComponent(file.name)}`,
-        { method: 'POST', body: file, headers: { 'Content-Type': file.type } }
-      );
-      if (!uploadRes.ok) throw new Error(`Upload failed: ${await uploadRes.text()}`);
-      const { url } = await uploadRes.json();
-
-      const blob = { url };
+      const blob = await upload(pathname, file, {
+        access: 'public',
+        handleUploadUrl: '/api/upload',
+      });
 
       const item: InspireItem = {
         id,
