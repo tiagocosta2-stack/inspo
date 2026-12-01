@@ -1,24 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { generateClientTokenFromReadWriteToken } from '@vercel/blob/client';
+import { handleUploadPresigned, type HandleUploadPresignedBody } from '@vercel/blob/client';
+import { issueSignedToken } from '@vercel/blob';
 import { ACCEPTED_TYPES } from '@/lib/types';
 
+const ALLOWED = [...ACCEPTED_TYPES.image, ...ACCEPTED_TYPES.video];
+
 export async function POST(request: NextRequest) {
-  const { pathname, contentType } = await request.json();
+  const body = await request.json() as HandleUploadPresignedBody;
 
-  if (!pathname || !contentType) {
-    return NextResponse.json({ error: 'pathname and contentType required' }, { status: 400 });
+  // CDN completion callback — just acknowledge it
+  if (body.type === 'blob.upload-completed') {
+    return NextResponse.json({ type: 'blob.upload-completed', response: 'ok' });
   }
 
-  const allowedContentTypes = [...ACCEPTED_TYPES.image, ...ACCEPTED_TYPES.video];
-  if (!allowedContentTypes.includes(contentType)) {
-    return NextResponse.json({ error: 'Content type not allowed' }, { status: 400 });
-  }
-
-  const clientToken = await generateClientTokenFromReadWriteToken({
-    pathname,
-    allowedContentTypes,
-    maximumSizeInBytes: 500 * 1024 * 1024, // 500MB
+  const jsonResponse = await handleUploadPresigned({
+    body,
+    request,
+    getSignedToken: async (pathname) => ({
+      token: await issueSignedToken({
+        pathname,
+        operations: ['put'],
+        allowedContentTypes: ALLOWED,
+        maximumSizeInBytes: 500 * 1024 * 1024,
+      }),
+    }),
   });
 
-  return NextResponse.json({ clientToken });
+  return NextResponse.json(jsonResponse);
 }

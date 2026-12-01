@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, DragEvent } from 'react';
 import { v4 as uuidv4 } from 'uuid';
-import { put } from '@vercel/blob/client';
+import { uploadPresigned } from '@vercel/blob/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -72,17 +72,9 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
       const ext = file.name.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'png');
       const pathname = `media/${id}.${ext}`;
 
-      const tokenRes = await fetch('/api/upload-token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pathname, contentType: file.type }),
-      });
-      if (!tokenRes.ok) throw new Error('Failed to get upload token');
-      const { clientToken } = await tokenRes.json();
-
-      const blob = await put(pathname, file, {
+      const blob = await uploadPresigned(pathname, file, {
         access: 'public',
-        token: clientToken,
+        handleUploadUrl: '/api/upload-token',
       });
       const url = blob.url;
 
