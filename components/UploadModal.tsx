@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { X, Upload, Loader2 } from 'lucide-react';
-import { InspireItem, MediaTags, getMediaType, ACCEPTED_TYPES } from '@/lib/types';
+import { InspireItem, MediaTags, getMediaType, ACCEPTED_TYPES, CATEGORIES } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -29,6 +29,8 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
   const [mediaType, setMediaType] = useState<'image' | 'video'>('image');
   const [title, setTitle] = useState('');
   const [product, setProduct] = useState('');
+  const [section, setSection] = useState<'inspo' | 'our-work'>('inspo');
+  const [category, setCategory] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -86,6 +88,8 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
         product: product.trim(),
         uploadedAt: new Date().toISOString(),
         tags: EMPTY_TAGS,
+        section,
+        category: category ?? undefined,
       };
 
       const res = await fetch('/api/metadata', {
@@ -168,6 +172,36 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
             <Input value={product} onChange={(e) => setProduct(e.target.value)}
               placeholder="e.g. Airbnb, Notion" disabled={uploading}
               className="border-white/[0.1] bg-white/[0.04] text-white placeholder:text-white/20 focus-visible:ring-white/20" />
+          </div>
+
+          {/* Section */}
+          <div className="space-y-1.5">
+            <Label className="text-[12px] text-white/50">Section</Label>
+            <div className="flex gap-2">
+              {(['inspo', 'our-work'] as const).map((s) => (
+                <button key={s} onClick={() => setSection(s)} disabled={uploading}
+                  className={cn('rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors',
+                    section === s ? 'bg-white text-black' : 'bg-white/[0.07] text-white/60 hover:bg-white/[0.12]'
+                  )}>
+                  {s === 'inspo' ? 'Inspo' : 'Our work'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Category */}
+          <div className="space-y-1.5">
+            <Label className="text-[12px] text-white/50">Category</Label>
+            <div className="flex flex-wrap gap-2">
+              {CATEGORIES.map((cat) => (
+                <button key={cat} onClick={() => setCategory(category === cat ? null : cat)} disabled={uploading}
+                  className={cn('rounded-full px-3 py-1 text-[12px] font-medium transition-colors',
+                    category === cat ? 'bg-white text-black' : 'bg-white/[0.07] text-white/60 hover:bg-white/[0.12]'
+                  )}>
+                  {cat}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Progress indicator */}

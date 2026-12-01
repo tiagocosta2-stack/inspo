@@ -1,7 +1,7 @@
 'use client';
 
+import { useEffect } from 'react';
 import { InspireItem } from '@/lib/types';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { X } from 'lucide-react';
@@ -20,6 +20,12 @@ type Props = { image: InspireItem; onClose: () => void };
 
 export default function ImageDetail({ image, onClose }: Props) {
   const { tags } = image;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const tagGroups = [
     { label: 'Category', values: tags.category },
@@ -88,14 +94,14 @@ export default function ImageDetail({ image, onClose }: Props) {
 
       {/* Main media */}
       <div className="relative z-10 flex flex-1 items-center justify-center p-10">
-        <Button
-          size="icon"
-          variant="ghost"
-          className="absolute right-5 top-5 text-white/50 hover:bg-white/10 hover:text-white"
+        {/* Close button — white circle with black X */}
+        <button
           onClick={onClose}
+          className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-md transition-opacity hover:opacity-80"
+          aria-label="Close"
         >
-          <X className="h-4 w-4" />
-        </Button>
+          <X className="h-4 w-4 text-black" strokeWidth={2.5} />
+        </button>
 
         {image.mediaType === 'video' ? (
           <video

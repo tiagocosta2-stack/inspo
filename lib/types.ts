@@ -16,10 +16,14 @@ export interface InspireItem {
   product: string;
   uploadedAt: string;
   tags: MediaTags;
+  section?: 'inspo' | 'our-work';
+  category?: string;
 }
 
 // Legacy alias
 export type InspireImage = InspireItem;
+
+export const CATEGORIES = ['Web', 'Interface', 'Branding', 'Motion', 'Illustration', 'Posters', 'Print'];
 
 export const TAXONOMY = {
   category: [
