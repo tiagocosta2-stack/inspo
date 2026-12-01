@@ -18,6 +18,7 @@ export interface InspireItem {
   tags: MediaTags;
   section?: 'inspo' | 'our-work';
   category?: string;
+  githubRepo?: string;
 }
 
 // Legacy alias

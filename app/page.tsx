@@ -168,7 +168,12 @@ export default function HomePage() {
       </main>
 
       {selectedImage && (
-        <ImageDetail image={selectedImage} onClose={() => setSelectedImage(null)} />
+        <ImageDetail
+          image={selectedImage}
+          onClose={() => setSelectedImage(null)}
+          onUpdated={(updated) => setImages((prev) => prev.map((img) => img.id === updated.id ? updated : img))}
+          onDeleted={(id) => { setImages((prev) => prev.filter((img) => img.id !== id)); setSelectedImage(null); }}
+        />
       )}
 
       {showUpload && (

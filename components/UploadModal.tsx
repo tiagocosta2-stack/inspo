@@ -31,6 +31,7 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
   const [product, setProduct] = useState('');
   const [section, setSection] = useState<'inspo' | 'our-work'>('inspo');
   const [category, setCategory] = useState<string | null>(null);
+  const [githubRepo, setGithubRepo] = useState('');
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +91,7 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
         tags: EMPTY_TAGS,
         section,
         category: category ?? undefined,
+        githubRepo: section === 'our-work' && githubRepo.trim() ? githubRepo.trim() : undefined,
       };
 
       const res = await fetch('/api/metadata', {
@@ -183,11 +185,21 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
                   className={cn('rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors',
                     section === s ? 'bg-white text-black' : 'bg-white/[0.07] text-white/60 hover:bg-white/[0.12]'
                   )}>
-                  {s === 'inspo' ? 'Inspo' : 'Our work'}
+                  {s === 'inspo' ? 'Inspo' : 'My work'}
                 </button>
               ))}
             </div>
           </div>
+
+          {/* Github Repo — only shown for "our-work" */}
+          {section === 'our-work' && (
+            <div className="space-y-1.5">
+              <Label className="text-[12px] text-white/50">Github Repo <span className="text-white/25">(optional)</span></Label>
+              <Input value={githubRepo} onChange={(e) => setGithubRepo(e.target.value)}
+                placeholder="e.g. github.com/org/repo" disabled={uploading}
+                className="border-white/[0.1] bg-white/[0.04] text-white placeholder:text-white/20 focus-visible:ring-white/20" />
+            </div>
+          )}
 
           {/* Category */}
           <div className="space-y-1.5">
