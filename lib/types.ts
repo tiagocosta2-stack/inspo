@@ -8,6 +8,12 @@ export interface MediaTags {
   style: string;
 }
 
+export interface Comment {
+  id: string;
+  text: string;
+  createdAt: string;
+}
+
 export interface InspireItem {
   id: string;
   url: string;
@@ -19,6 +25,7 @@ export interface InspireItem {
   section?: 'inspo' | 'our-work';
   category?: string;
   githubRepo?: string;
+  comments?: Comment[];
 }
 
 // Legacy alias

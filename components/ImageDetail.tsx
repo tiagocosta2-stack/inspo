@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { InspireItem } from '@/lib/types';
+import { useEffect, useRef, useState } from 'react';
+import { Comment, InspireItem } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { X, Pencil, Trash2 } from 'lucide-react';
+import { X, Pencil, Trash2, Send } from 'lucide-react';
 import { formatDistanceToNow } from '@/lib/utils';
+import { v4 as uuidv4 } from 'uuid';
 import EditModal from './EditModal';
 
 function MetaRow({ label, value }: { label: string; value: React.ReactNode }) {
@@ -28,6 +29,9 @@ export default function ImageDetail({ image, onClose, onUpdated, onDeleted }: Pr
   const [current, setCurrent] = useState(image);
   const [showEdit, setShowEdit] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [commentText, setCommentText] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const commentsEndRef = useRef<HTMLDivElement>(null);
   const { tags } = current;
 
   useEffect(() => {
@@ -48,12 +52,46 @@ export default function ImageDetail({ image, onClose, onUpdated, onDeleted }: Pr
     onClose();
   };
 
+  const handleAddComment = async () => {
+    const text = commentText.trim();
+    if (!text || submitting) return;
+    setSubmitting(true);
+    const newComment: Comment = { id: uuidv4(), text, createdAt: new Date().toISOString() };
+    const updated: InspireItem = { ...current, comments: [...(current.comments ?? []), newComment] };
+    await fetch('/api/metadata', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updated),
+    });
+    setCurrent(updated);
+    onUpdated?.(updated);
+    setCommentText('');
+    setSubmitting(false);
+    setTimeout(() => commentsEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    const updated: InspireItem = {
+      ...current,
+      comments: (current.comments ?? []).filter((c) => c.id !== commentId),
+    };
+    await fetch('/api/metadata', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updated),
+    });
+    setCurrent(updated);
+    onUpdated?.(updated);
+  };
+
   const tagGroups = [
     { label: 'Category', values: tags.category },
     { label: 'Screens', values: tags.screens },
     { label: 'UI Elements', values: tags.uiElements },
     { label: 'Flows', values: tags.flows },
   ];
+
+  const comments = current.comments ?? [];
 
   return (
     <>
@@ -112,7 +150,56 @@ export default function ImageDetail({ image, onClose, onUpdated, onDeleted }: Pr
                   </div>
                 )
             )}
+
+            {/* Comments */}
+            <div className="mt-6 border-t border-white/[0.06] pt-5">
+              <p className="mb-3 text-[11px] font-medium uppercase tracking-widest text-white/30">
+                Comments {comments.length > 0 && <span className="text-white/20">({comments.length})</span>}
+              </p>
+              {comments.length === 0 ? (
+                <p className="text-[12px] text-white/20">No comments yet.</p>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {comments.map((c) => (
+                    <div key={c.id} className="group relative rounded-lg bg-white/[0.05] px-3 py-2.5">
+                      <p className="text-[12px] leading-relaxed text-white/80">{c.text}</p>
+                      <p className="mt-1 text-[10px] text-white/25">{formatDistanceToNow(new Date(c.createdAt))}</p>
+                      <button
+                        onClick={() => handleDeleteComment(c.id)}
+                        className="absolute right-2 top-2 hidden h-5 w-5 items-center justify-center rounded text-white/30 hover:text-red-400 group-hover:flex"
+                        aria-label="Delete comment"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                  <div ref={commentsEndRef} />
+                </div>
+              )}
+            </div>
           </ScrollArea>
+
+          {/* Comment input */}
+          <div className="border-t border-white/[0.08] px-4 py-3">
+            <div className="flex items-end gap-2">
+              <textarea
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleAddComment(); } }}
+                placeholder="Add a comment…"
+                rows={2}
+                className="flex-1 resize-none rounded-lg bg-white/[0.07] px-3 py-2 text-[12px] text-white/80 placeholder-white/25 outline-none focus:ring-1 focus:ring-white/20"
+              />
+              <button
+                onClick={handleAddComment}
+                disabled={!commentText.trim() || submitting}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.07] text-white/50 transition-colors hover:bg-white/[0.14] hover:text-white disabled:opacity-30"
+                aria-label="Send"
+              >
+                <Send className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
 
           {/* Actions */}
           <div className="flex gap-2 border-t border-white/[0.08] px-5 py-4">
