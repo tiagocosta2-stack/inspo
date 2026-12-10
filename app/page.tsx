@@ -83,7 +83,7 @@ export default function HomePage() {
       const textItem = Array.from(e.clipboardData?.items ?? []).find((i) => i.type === 'text/plain');
       if (textItem) {
         textItem.getAsString((text) => {
-          if (/github\.com\/[^/]+\/[^/?\s#]+/.test(text.trim())) {
+          if (/github\.[^/\s]+\/[^/\s]+\/[^/?\s#]+/.test(text.trim())) {
             handleGithubPaste(text.trim());
           }
         });
