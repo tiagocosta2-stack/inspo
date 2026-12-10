@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { X, Upload, Loader2 } from 'lucide-react';
-import { InspireItem, MediaTags, getMediaType, ACCEPTED_TYPES, CATEGORIES } from '@/lib/types';
+import { InspireItem, MediaTags, getMediaType, ACCEPTED_TYPES } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -30,7 +30,6 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
   const [title, setTitle] = useState('');
   const [product, setProduct] = useState('');
   const [section, setSection] = useState<'inspo' | 'our-work'>('inspo');
-  const [category, setCategory] = useState<string | null>(null);
   const [githubRepo, setGithubRepo] = useState('');
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -67,11 +66,48 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
   };
 
   const handleUpload = async () => {
-    if (!file || !title.trim()) { setError('Title is required'); return; }
+    if (!title.trim() && !githubRepo.trim()) { setError('Title is required'); return; }
     setError(null);
     setUploading(true);
     try {
       const id = uuidv4();
+
+      // Repo-only card (no file)
+      if (!file && githubRepo.trim()) {
+        let repoMeta = null;
+        try {
+          const r = await fetch('/api/repo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: githubRepo.trim() }),
+          });
+          if (r.ok) repoMeta = await r.json();
+        } catch { /* ignore */ }
+
+        const item: InspireItem = {
+          id,
+          url: githubRepo.trim(),
+          mediaType: 'repo',
+          title: title.trim() || repoMeta?.repo || githubRepo.trim(),
+          product: product.trim() || repoMeta?.owner || '',
+          uploadedAt: new Date().toISOString(),
+          tags: EMPTY_TAGS,
+          section,
+          githubRepo: githubRepo.trim(),
+          repoMeta: repoMeta ?? undefined,
+        };
+        const res = await fetch('/api/metadata', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item),
+        });
+        if (!res.ok) throw new Error('Failed to save metadata');
+        onUploaded(item);
+        return;
+      }
+
+      if (!file) { setError('Drop a file or enter a GitHub repo URL'); setUploading(false); return; }
+
       const ext = file.name.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'png');
       const pathname = `media/${id}.${ext}`;
 
@@ -90,7 +126,6 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
         uploadedAt: new Date().toISOString(),
         tags: EMPTY_TAGS,
         section,
-        category: category ?? undefined,
         githubRepo: section === 'our-work' && githubRepo.trim() ? githubRepo.trim() : undefined,
       };
 
@@ -177,22 +212,25 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
           </div>
 
           {/* Section */}
-          <div className="space-y-1.5">
-            <Label className="text-[12px] text-white/50">Section</Label>
-            <div className="flex gap-2">
-              {(['inspo', 'our-work'] as const).map((s) => (
-                <button key={s} onClick={() => setSection(s)} disabled={uploading}
-                  className={cn('rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors',
-                    section === s ? 'bg-white text-black' : 'bg-white/[0.07] text-white/60 hover:bg-white/[0.12]'
-                  )}>
-                  {s === 'inspo' ? 'Inspo' : 'My work'}
-                </button>
-              ))}
-            </div>
+          <div className="flex items-center justify-between">
+            <Label className="text-[12px] text-white/50">My work</Label>
+            <button
+              type="button"
+              onClick={() => setSection(section === 'inspo' ? 'our-work' : 'inspo')}
+              disabled={uploading}
+              className={cn(
+                'relative h-[26px] w-[46px] rounded-full transition-colors duration-200',
+                section === 'our-work' ? 'bg-[#FF6B2B]' : 'bg-white/20'
+              )}
+            >
+              <span className={cn(
+                'absolute top-[3px] h-5 w-5 rounded-full transition-transform duration-200',
+                section === 'our-work' ? 'translate-x-[23px] bg-white' : 'translate-x-[3px] bg-white'
+              )} />
+            </button>
           </div>
 
-          {/* Github Repo — only shown for "our-work" */}
-          {section === 'our-work' && (
+          {/* Github Repo — only shown for "our-work" */}          {section === 'our-work' && (
             <div className="space-y-1.5">
               <Label className="text-[12px] text-white/50">Github Repo <span className="text-white/25">(optional)</span></Label>
               <Input value={githubRepo} onChange={(e) => setGithubRepo(e.target.value)}
@@ -200,21 +238,6 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
                 className="border-white/[0.1] bg-white/[0.04] text-white placeholder:text-white/20 focus-visible:ring-white/20" />
             </div>
           )}
-
-          {/* Category */}
-          <div className="space-y-1.5">
-            <Label className="text-[12px] text-white/50">Category</Label>
-            <div className="flex flex-wrap gap-2">
-              {CATEGORIES.map((cat) => (
-                <button key={cat} onClick={() => setCategory(category === cat ? null : cat)} disabled={uploading}
-                  className={cn('rounded-full px-3 py-1 text-[12px] font-medium transition-colors',
-                    category === cat ? 'bg-white text-black' : 'bg-white/[0.07] text-white/60 hover:bg-white/[0.12]'
-                  )}>
-                  {cat}
-                </button>
-              ))}
-            </div>
-          </div>
 
           {/* Progress indicator */}
           {uploading && (
@@ -225,7 +248,7 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
         {/* Footer */}
         <div className="flex items-center justify-between border-t border-white/[0.08] px-6 py-4">
           {error ? <p className="text-[12px] text-red-400">{error}</p> : <span />}
-          <Button onClick={handleUpload} disabled={uploading || !file}
+          <Button onClick={handleUpload} disabled={uploading || (!file && !githubRepo.trim())}
             className="gap-2 bg-white text-black hover:bg-white/90">
             {uploading
               ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Uploading…</>
