@@ -5,9 +5,8 @@ import { InspireImage, InspireItem } from '@/lib/types';
 import Gallery from '@/components/Gallery';
 import ImageDetail from '@/components/ImageDetail';
 import UploadModal from '@/components/UploadModal';
-import { Button } from '@/components/ui/button';
-import { Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Upload } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 
 type Section = 'inspo' | 'our-work';
@@ -144,40 +143,37 @@ export default function HomePage() {
 
       {/* Header */}
       <header className="flex items-center justify-between px-6 pt-6 pb-5">
-        <span className="text-sm font-medium tracking-wide text-white/60">Juice Factory</span>
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-medium tracking-wide text-white/60">Juice Factory</span>
+          <div className="flex items-center gap-2">
+            {SECTION_TABS.map(({ id, label }) => (
+              <button
+                key={id}
+                onClick={() => setSection(id)}
+                className={cn(
+                  'rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors',
+                  section === id
+                    ? 'bg-white text-black'
+                    : 'bg-white/[0.07] text-white/60 hover:bg-white/[0.12] hover:text-white/90'
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="flex items-center gap-3">
           {repoLoading && (
             <span className="text-[12px] text-white/40">Adding repo…</span>
           )}
-          <Button
-            size="sm"
-            variant="outline"
-            className="gap-2 border-white/20 bg-transparent text-white/80 hover:bg-white/10 hover:text-white"
+          <button
             onClick={() => { setDroppedFile(null); setShowUpload(true); }}
+            className="rounded-full px-4 py-1.5 text-[13px] font-medium bg-white/[0.07] text-white/60 hover:bg-white/[0.12] hover:text-white/90 transition-colors"
           >
-            <Upload className="h-3.5 w-3.5" />
             Upload
-          </Button>
+          </button>
         </div>
       </header>
-
-      {/* Section tabs */}
-      <div className="flex items-center gap-2 px-6 pb-4">
-        {SECTION_TABS.map(({ id, label }) => (
-          <button
-            key={id}
-            onClick={() => setSection(id)}
-            className={cn(
-              'rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors',
-              section === id
-                ? 'bg-white text-black'
-                : 'bg-white/[0.07] text-white/60 hover:bg-white/[0.12] hover:text-white/90'
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
 
       <main className="px-5 pb-16">
         <Gallery images={filtered} loading={loading} onSelect={setSelectedImage} />
