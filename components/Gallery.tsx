@@ -22,7 +22,7 @@ export default function Gallery({ images, loading, onSelect }: Props) {
     return (
       <div className="mt-24 flex flex-col items-center justify-center gap-3">
         <p className="text-white/20 text-sm">No screenshots yet.</p>
-        <p className="text-white/15 text-xs">Click Upload or press ⌘V anywhere to add one.</p>
+        <p className="text-white/15 text-xs">Click Upload or press ⌘V anywhere to add some juice.</p>
       </div>
     );
   }

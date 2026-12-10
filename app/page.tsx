@@ -13,8 +13,8 @@ import { v4 as uuidv4 } from 'uuid';
 type Section = 'inspo' | 'our-work';
 
 const SECTION_TABS: { id: Section; label: string }[] = [
-  { id: 'inspo', label: 'Inspo' },
   { id: 'our-work', label: 'Our work' },
+  { id: 'inspo', label: 'Discover' },
 ];
 
 export default function HomePage() {
@@ -144,7 +144,7 @@ export default function HomePage() {
 
       {/* Header */}
       <header className="flex items-center justify-between px-6 pt-6 pb-5">
-        <span className="text-sm font-medium tracking-wide text-white/60">inspo</span>
+        <span className="text-sm font-medium tracking-wide text-white/60">Juice Factory</span>
         <div className="flex items-center gap-3">
           {repoLoading && (
             <span className="text-[12px] text-white/40">Adding repo…</span>

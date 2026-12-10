@@ -29,7 +29,7 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
   const [mediaType, setMediaType] = useState<'image' | 'video'>('image');
   const [title, setTitle] = useState('');
   const [product, setProduct] = useState('');
-  const [section, setSection] = useState<'inspo' | 'our-work'>('inspo');
+  const [section, setSection] = useState<'inspo' | 'our-work'>('our-work');
   const [githubRepo, setGithubRepo] = useState('');
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -150,7 +150,7 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
       <div className="relative z-10 flex w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/[0.1] bg-[#141414]">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4">
-          <h2 className="text-[14px] font-semibold text-white">Add to Inspo</h2>
+          <h2 className="text-[14px] font-semibold text-white">Adding Juice</h2>
           <Button size="icon" variant="ghost" onClick={onClose} disabled={uploading}
             className="h-7 w-7 text-white/40 hover:text-white hover:bg-white/10">
             <X className="h-4 w-4" />
