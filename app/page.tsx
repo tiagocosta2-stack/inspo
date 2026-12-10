@@ -10,10 +10,13 @@ import { Upload } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 
 type Section = 'inspo' | 'our-work';
+type MediaFilter = 'all' | 'repo' | 'video' | 'image';
 
-const SECTION_TABS: { id: Section; label: string }[] = [
-  { id: 'our-work', label: 'Our work' },
-  { id: 'inspo', label: 'Inspo' },
+const MEDIA_FILTERS: { id: MediaFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'repo', label: 'Prototypes' },
+  { id: 'video', label: 'Videos' },
+  { id: 'image', label: 'Images' },
 ];
 
 export default function HomePage() {
@@ -23,6 +26,7 @@ export default function HomePage() {
   const [showUpload, setShowUpload] = useState(false);
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
   const [section, setSection] = useState<Section>('our-work');
+  const [mediaFilter, setMediaFilter] = useState<MediaFilter>('all');
   const [pageDragging, setPageDragging] = useState(false);
   const [repoLoading, setRepoLoading] = useState(false);
   const dragCounter = useRef(0);
@@ -68,7 +72,6 @@ export default function HomePage() {
       .finally(() => setLoading(false));
   }, []);
 
-  // Global paste handler
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       if (showUpload) return;
@@ -92,7 +95,6 @@ export default function HomePage() {
     return () => window.removeEventListener('paste', onPaste);
   }, [showUpload, handleGithubPaste]);
 
-  // Page-level drag & drop
   const handleDragEnter = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     dragCounter.current++;
@@ -104,9 +106,7 @@ export default function HomePage() {
     if (dragCounter.current === 0) setPageDragging(false);
   }, []);
 
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-  }, []);
+  const handleDragOver = useCallback((e: React.DragEvent) => { e.preventDefault(); }, []);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -120,12 +120,15 @@ export default function HomePage() {
   const filtered = images.filter((img) => {
     if (section === 'inspo' && img.section === 'our-work') return false;
     if (section === 'our-work' && img.section !== 'our-work') return false;
+    if (mediaFilter === 'repo' && img.mediaType !== 'repo') return false;
+    if (mediaFilter === 'video' && img.mediaType !== 'video') return false;
+    if (mediaFilter === 'image' && img.mediaType !== 'image') return false;
     return true;
   });
 
   return (
     <div
-      className="min-h-screen bg-[#0d0d0d] text-white"
+      className="flex h-screen bg-[#0d0d0d] text-white overflow-hidden"
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
@@ -141,43 +144,79 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Header */}
-      <header className="relative flex items-center px-6 pt-6 pb-5">
-        <span className="text-sm font-medium tracking-wide text-white">Juice Factory</span>
+      {/* Sidebar */}
+      <aside className="flex w-48 shrink-0 flex-col border-r border-white/[0.06] px-5 py-6">
+        <span className="mb-8 text-[15px] font-semibold text-white">Juice Factory</span>
 
-        <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2">
-          {SECTION_TABS.map(({ id, label }) => (
-            <button
-              key={id}
-              onClick={() => setSection(id)}
-              className={cn(
-                'rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors',
-                section === id
-                  ? 'bg-white text-black'
-                  : 'bg-white/[0.07] text-white/60 hover:bg-white/[0.12] hover:text-white/90'
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="ml-auto flex items-center gap-3">
-          {repoLoading && (
-            <span className="text-[12px] text-white/40">Adding repo…</span>
-          )}
+        <p className="mb-2 text-[11px] font-medium uppercase tracking-widest text-white/30">Browse</p>
+        <nav className="mb-6 flex flex-col gap-0.5">
           <button
-            onClick={() => { setDroppedFile(null); setShowUpload(true); }}
-            className="rounded-full px-4 py-1.5 text-[13px] font-medium bg-white/[0.07] text-white/60 hover:bg-white/[0.12] hover:text-white/90 transition-colors"
+            onClick={() => setSection('our-work')}
+            className={cn(
+              'flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] transition-colors',
+              section === 'our-work' ? 'font-semibold text-white' : 'text-white/50 hover:text-white/80'
+            )}
           >
-            Upload
+            Our work
+            {section === 'our-work' && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
           </button>
-        </div>
-      </header>
+          <button
+            onClick={() => setSection('inspo')}
+            className={cn(
+              'flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] transition-colors',
+              section === 'inspo' ? 'font-semibold text-white' : 'text-white/50 hover:text-white/80'
+            )}
+          >
+            Inspo
+            {section === 'inspo' && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+          </button>
+        </nav>
 
-      <main className="px-5 pb-16">
-        <Gallery images={filtered} loading={loading} onSelect={setSelectedImage} />
-      </main>
+        <p className="mb-2 text-[11px] font-medium uppercase tracking-widest text-white/30">Resources</p>
+        <nav className="flex flex-col gap-0.5">
+          {['Figma files', 'Guidelines', 'Templates'].map((item) => (
+            <span key={item} className="rounded-lg px-2 py-1.5 text-[13px] text-white/30 cursor-default">
+              {item}
+            </span>
+          ))}
+        </nav>
+      </aside>
+
+      {/* Main content */}
+      <div className="flex flex-1 flex-col overflow-hidden">
+        {/* Top bar */}
+        <header className="flex items-center justify-between border-b border-white/[0.06] px-6 py-4">
+          <div className="flex items-center gap-2">
+            {MEDIA_FILTERS.map(({ id, label }) => (
+              <button
+                key={id}
+                onClick={() => setMediaFilter(id)}
+                className={cn(
+                  'rounded-full px-3.5 py-1 text-[13px] font-medium transition-colors',
+                  mediaFilter === id
+                    ? 'bg-white text-black'
+                    : 'text-white/50 hover:text-white/80'
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-3">
+            {repoLoading && <span className="text-[12px] text-white/40">Adding repo…</span>}
+            <button
+              onClick={() => { setDroppedFile(null); setShowUpload(true); }}
+              className="rounded-full px-4 py-1.5 text-[13px] font-medium bg-white/[0.07] text-white/60 hover:bg-white/[0.12] hover:text-white/90 transition-colors"
+            >
+              Upload
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto px-5 pb-16 pt-5">
+          <Gallery images={filtered} loading={loading} onSelect={setSelectedImage} />
+        </main>
+      </div>
 
       {selectedImage && (
         <ImageDetail
@@ -202,4 +241,3 @@ export default function HomePage() {
     </div>
   );
 }
-
