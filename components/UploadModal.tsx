@@ -74,7 +74,7 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
       const id = uuidv4();
 
       // Repo-only card (no file)
-      if (!file && githubRepo.trim()) {
+      if (!file && (githubRepo.trim() || prototypeUrl.trim())) {
         let repoMeta = null;
         try {
           const r = await fetch('/api/repo', {
@@ -260,7 +260,7 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
         {/* Footer */}
         <div className="flex items-center justify-between border-t border-white/[0.08] px-6 py-4">
           {error ? <p className="text-[12px] text-red-400">{error}</p> : <span />}
-          <Button onClick={handleUpload} disabled={uploading || (!file && !githubRepo.trim())}
+          <Button onClick={handleUpload} disabled={uploading || (!file && !githubRepo.trim() && !prototypeUrl.trim())}
             className="gap-2 bg-white text-black hover:bg-white/90">
             {uploading
               ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Uploading…</>
