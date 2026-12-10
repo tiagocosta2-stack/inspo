@@ -2,20 +2,53 @@
 
 import { useRef } from 'react';
 import { InspireItem } from '@/lib/types';
+import { Star, Globe } from 'lucide-react';
 
 type Props = { image: InspireItem; onClick: () => void };
 
 export default function ImageCard({ image, onClick }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  const handleMouseEnter = () => {
-    videoRef.current?.play().catch(() => {});
-  };
+  if (image.mediaType === 'repo') {
+    const { repoMeta } = image;
+    return (
+      <button
+        onClick={onClick}
+        className="group relative block w-full overflow-hidden rounded-xl bg-[#141414] border border-white/[0.07] p-4 text-left transition-all duration-200 hover:border-white/[0.15] hover:bg-[#1a1a1a] focus:outline-none"
+      >
+        <div className="mb-3 flex items-center gap-2">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-white/[0.07]">
+            <Globe className="h-3.5 w-3.5 text-white/50" />
+          </div>
+          <span className="text-[11px] font-medium uppercase tracking-widest text-white/30">Repo</span>
+        </div>
+
+        <p className="mb-1 text-[14px] font-semibold leading-snug text-white">{repoMeta?.repo ?? image.title}</p>
+        {repoMeta?.description && (
+          <p className="mb-4 text-[12px] leading-relaxed text-white/40 line-clamp-2">{repoMeta.description}</p>
+        )}
+
+        <div className="flex items-center gap-3">
+          {repoMeta?.language && (
+            <span className="text-[11px] text-white/30">{repoMeta.language}</span>
+          )}
+          {typeof repoMeta?.stars === 'number' && (
+            <span className="flex items-center gap-1 text-[11px] text-white/30">
+              <Star className="h-3 w-3" />
+              {repoMeta.stars.toLocaleString()}
+            </span>
+          )}
+          {repoMeta?.homepage && (
+            <span className="ml-auto text-[11px] text-white/20">Live</span>
+          )}
+        </div>
+      </button>
+    );
+  }
+
+  const handleMouseEnter = () => { videoRef.current?.play().catch(() => {}); };
   const handleMouseLeave = () => {
-    if (videoRef.current) {
-      videoRef.current.pause();
-      videoRef.current.currentTime = 0;
-    }
+    if (videoRef.current) { videoRef.current.pause(); videoRef.current.currentTime = 0; }
   };
 
   return (

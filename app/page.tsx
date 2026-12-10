@@ -1,18 +1,18 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { InspireImage, CATEGORIES } from '@/lib/types';
+import { InspireImage, InspireItem } from '@/lib/types';
 import Gallery from '@/components/Gallery';
 import ImageDetail from '@/components/ImageDetail';
 import UploadModal from '@/components/UploadModal';
 import { Button } from '@/components/ui/button';
 import { Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { v4 as uuidv4 } from 'uuid';
 
-type Section = 'all' | 'inspo' | 'our-work';
+type Section = 'inspo' | 'our-work';
 
 const SECTION_TABS: { id: Section; label: string }[] = [
-  { id: 'all', label: 'All' },
   { id: 'inspo', label: 'Inspo' },
   { id: 'our-work', label: 'Our work' },
 ];
@@ -23,10 +23,43 @@ export default function HomePage() {
   const [selectedImage, setSelectedImage] = useState<InspireImage | null>(null);
   const [showUpload, setShowUpload] = useState(false);
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
-  const [section, setSection] = useState<Section>('all');
-  const [category, setCategory] = useState<string | null>(null);
+  const [section, setSection] = useState<Section>('our-work');
   const [pageDragging, setPageDragging] = useState(false);
+  const [repoLoading, setRepoLoading] = useState(false);
   const dragCounter = useRef(0);
+
+  const handleGithubPaste = useCallback(async (url: string) => {
+    setRepoLoading(true);
+    try {
+      const res = await fetch('/api/repo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      });
+      if (!res.ok) return;
+      const repoMeta = await res.json();
+      const item: InspireItem = {
+        id: uuidv4(),
+        url,
+        mediaType: 'repo',
+        title: repoMeta.repo,
+        product: repoMeta.owner,
+        uploadedAt: new Date().toISOString(),
+        tags: { category: [], screens: [], uiElements: [], flows: [], platform: '', colorScheme: '', style: '' },
+        section: 'our-work',
+        githubRepo: url,
+        repoMeta,
+      };
+      await fetch('/api/metadata', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item),
+      });
+      setImages((prev) => [item, ...prev]);
+    } finally {
+      setRepoLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     fetch('/api/images')
@@ -40,17 +73,25 @@ export default function HomePage() {
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       if (showUpload) return;
-      const item = Array.from(e.clipboardData?.items ?? []).find((i) =>
+      const fileItem = Array.from(e.clipboardData?.items ?? []).find((i) =>
         i.type.startsWith('image/') || i.type.startsWith('video/')
       );
-      if (item) {
-        const file = item.getAsFile();
-        if (file) { setDroppedFile(file); setShowUpload(true); }
+      if (fileItem) {
+        const file = fileItem.getAsFile();
+        if (file) { setDroppedFile(file); setShowUpload(true); return; }
+      }
+      const textItem = Array.from(e.clipboardData?.items ?? []).find((i) => i.type === 'text/plain');
+      if (textItem) {
+        textItem.getAsString((text) => {
+          if (/github\.com\/[^/]+\/[^/?\s#]+/.test(text.trim())) {
+            handleGithubPaste(text.trim());
+          }
+        });
       }
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [showUpload]);
+  }, [showUpload, handleGithubPaste]);
 
   // Page-level drag & drop
   const handleDragEnter = useCallback((e: React.DragEvent) => {
@@ -80,7 +121,6 @@ export default function HomePage() {
   const filtered = images.filter((img) => {
     if (section === 'inspo' && img.section === 'our-work') return false;
     if (section === 'our-work' && img.section !== 'our-work') return false;
-    if (category && img.category !== category) return false;
     return true;
   });
 
@@ -105,15 +145,20 @@ export default function HomePage() {
       {/* Header */}
       <header className="flex items-center justify-between px-6 pt-6 pb-5">
         <span className="text-sm font-medium tracking-wide text-white/60">inspo</span>
-        <Button
-          size="sm"
-          variant="outline"
-          className="gap-2 border-white/20 bg-transparent text-white/80 hover:bg-white/10 hover:text-white"
-          onClick={() => { setDroppedFile(null); setShowUpload(true); }}
-        >
-          <Upload className="h-3.5 w-3.5" />
-          Upload
-        </Button>
+        <div className="flex items-center gap-3">
+          {repoLoading && (
+            <span className="text-[12px] text-white/40">Adding repo…</span>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            className="gap-2 border-white/20 bg-transparent text-white/80 hover:bg-white/10 hover:text-white"
+            onClick={() => { setDroppedFile(null); setShowUpload(true); }}
+          >
+            <Upload className="h-3.5 w-3.5" />
+            Upload
+          </Button>
+        </div>
       </header>
 
       {/* Section tabs */}
@@ -130,35 +175,6 @@ export default function HomePage() {
             )}
           >
             {label}
-          </button>
-        ))}
-      </div>
-
-      {/* Category pills */}
-      <div className="flex items-center gap-2 overflow-x-auto px-6 pb-5 scrollbar-none">
-        <button
-          onClick={() => setCategory(null)}
-          className={cn(
-            'shrink-0 rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors',
-            category === null
-              ? 'bg-white text-black'
-              : 'bg-white/[0.07] text-white/60 hover:bg-white/[0.12] hover:text-white/90'
-          )}
-        >
-          All
-        </button>
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setCategory(category === cat ? null : cat)}
-            className={cn(
-              'shrink-0 rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors',
-              category === cat
-                ? 'bg-white text-black'
-                : 'bg-white/[0.07] text-white/60 hover:bg-white/[0.12] hover:text-white/90'
-            )}
-          >
-            {cat}
           </button>
         ))}
       </div>

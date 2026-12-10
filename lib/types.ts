@@ -14,10 +14,19 @@ export interface Comment {
   createdAt: string;
 }
 
+export interface RepoMeta {
+  owner: string;
+  repo: string;
+  description: string;
+  stars: number;
+  language: string | null;
+  homepage: string | null;
+}
+
 export interface InspireItem {
   id: string;
   url: string;
-  mediaType: 'image' | 'video';
+  mediaType: 'image' | 'video' | 'repo';
   title: string;
   product: string;
   uploadedAt: string;
@@ -26,6 +35,7 @@ export interface InspireItem {
   category?: string;
   githubRepo?: string;
   comments?: Comment[];
+  repoMeta?: RepoMeta;
 }
 
 // Legacy alias
