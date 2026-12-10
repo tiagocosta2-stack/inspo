@@ -8,7 +8,7 @@ export async function getAllImages(): Promise<InspireItem[]> {
     const { blobs } = await list({ prefix: META_PREFIX });
     if (blobs.length === 0) return [];
     const items = await Promise.all(
-      blobs.map((b) => fetch(b.url).then((r) => r.json() as Promise<InspireItem>))
+      blobs.map((b) => fetch(b.url, { cache: 'no-store' }).then((r) => r.json() as Promise<InspireItem>))
     );
     return items.sort(
       (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
@@ -28,5 +28,7 @@ export async function addImage(item: InspireItem): Promise<void> {
 
 export async function deleteImage(id: string): Promise<void> {
   const { blobs } = await list({ prefix: `${META_PREFIX}${id}` });
-  await Promise.all(blobs.map((b) => del(b.url)));
+  if (blobs.length > 0) {
+    await del(blobs.map((b) => b.url));
+  }
 }
