@@ -31,7 +31,7 @@ export interface InspireItem {
   product: string;
   uploadedAt: string;
   tags: MediaTags;
-  section?: 'inspo' | 'our-work' | 'resources';
+  section?: 'inspo' | 'our-work' | 'resources' | 'skills' | 'assets' | 'open-source';
   category?: string;
   githubRepo?: string;
   comments?: Comment[];

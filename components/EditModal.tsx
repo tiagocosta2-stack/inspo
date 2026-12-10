@@ -8,12 +8,14 @@ import { X, Save, Loader2 } from 'lucide-react';
 import { InspireItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
-type Section = 'our-work' | 'inspo' | 'resources';
+type Section = 'our-work' | 'inspo' | 'skills' | 'assets' | 'open-source';
 
 const SECTION_TABS: { id: Section; label: string }[] = [
   { id: 'our-work', label: 'My work' },
   { id: 'inspo', label: 'Inspo' },
-  { id: 'resources', label: 'Resources' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'assets', label: 'Assets' },
+  { id: 'open-source', label: 'Open Source' },
 ];
 
 type Props = {

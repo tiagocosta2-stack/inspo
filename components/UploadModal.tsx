@@ -9,12 +9,14 @@ import { Label } from '@/components/ui/label';
 import { X, Upload, Loader2 } from 'lucide-react';
 import { InspireItem, MediaTags, getMediaType, ACCEPTED_TYPES } from '@/lib/types';
 
-type SectionValue = 'our-work' | 'inspo' | 'resources';
+type SectionValue = 'our-work' | 'inspo' | 'skills' | 'assets' | 'open-source';
 
 const SECTION_TABS: { id: SectionValue; label: string }[] = [
   { id: 'our-work', label: 'My work' },
   { id: 'inspo', label: 'Inspo' },
-  { id: 'resources', label: 'Resources' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'assets', label: 'Assets' },
+  { id: 'open-source', label: 'Open Source' },
 ];
 import { cn } from '@/lib/utils';
 
