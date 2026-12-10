@@ -13,7 +13,7 @@ type Section = 'inspo' | 'our-work';
 
 const SECTION_TABS: { id: Section; label: string }[] = [
   { id: 'our-work', label: 'Our work' },
-  { id: 'inspo', label: 'Discover' },
+  { id: 'inspo', label: 'Inspo' },
 ];
 
 export default function HomePage() {
@@ -142,27 +142,27 @@ export default function HomePage() {
       )}
 
       {/* Header */}
-      <header className="flex items-center justify-between px-6 pt-6 pb-5">
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-medium tracking-wide text-white">Juice Factory</span>
-          <div className="flex items-center gap-2">
-            {SECTION_TABS.map(({ id, label }) => (
-              <button
-                key={id}
-                onClick={() => setSection(id)}
-                className={cn(
-                  'rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors',
-                  section === id
-                    ? 'bg-white text-black'
-                    : 'bg-white/[0.07] text-white/60 hover:bg-white/[0.12] hover:text-white/90'
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+      <header className="relative flex items-center px-6 pt-6 pb-5">
+        <span className="text-sm font-medium tracking-wide text-white">Juice Factory</span>
+
+        <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2">
+          {SECTION_TABS.map(({ id, label }) => (
+            <button
+              key={id}
+              onClick={() => setSection(id)}
+              className={cn(
+                'rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors',
+                section === id
+                  ? 'bg-white text-black'
+                  : 'bg-white/[0.07] text-white/60 hover:bg-white/[0.12] hover:text-white/90'
+              )}
+            >
+              {label}
+            </button>
+          ))}
         </div>
-        <div className="flex items-center gap-3">
+
+        <div className="ml-auto flex items-center gap-3">
           {repoLoading && (
             <span className="text-[12px] text-white/40">Adding repo…</span>
           )}
