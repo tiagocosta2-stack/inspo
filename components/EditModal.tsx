@@ -8,16 +8,6 @@ import { X, Save, Loader2 } from 'lucide-react';
 import { InspireItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
-type Section = 'our-work' | 'inspo' | 'skills' | 'assets' | 'open-source';
-
-const SECTION_TABS: { id: Section; label: string }[] = [
-  { id: 'our-work', label: 'My work' },
-  { id: 'inspo', label: 'Inspo' },
-  { id: 'skills', label: 'Skills' },
-  { id: 'assets', label: 'Assets' },
-  { id: 'open-source', label: 'Open Source' },
-];
-
 type Props = {
   item: InspireItem;
   onClose: () => void;
@@ -27,7 +17,6 @@ type Props = {
 export default function EditModal({ item, onClose, onSaved }: Props) {
   const [title, setTitle] = useState(item.title);
   const [product, setProduct] = useState(item.product);
-  const [section, setSection] = useState<Section>((item.section as Section) ?? 'our-work');
   const [githubRepo, setGithubRepo] = useState(item.githubRepo ?? '');
   const [prototypeUrl, setPrototypeUrl] = useState(item.prototypeUrl ?? item.repoMeta?.homepage ?? '');
   const [saving, setSaving] = useState(false);
@@ -42,7 +31,6 @@ export default function EditModal({ item, onClose, onSaved }: Props) {
         ...item,
         title: title.trim(),
         product: product.trim(),
-        section,
         githubRepo: githubRepo.trim() || undefined,
         prototypeUrl: prototypeUrl.trim() || undefined,
       };
@@ -51,7 +39,10 @@ export default function EditModal({ item, onClose, onSaved }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updated),
       });
-      if (!res.ok) throw new Error('Failed to save');
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error ?? 'Failed to save');
+      }
       onSaved(updated);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Save failed');
@@ -73,24 +64,6 @@ export default function EditModal({ item, onClose, onSaved }: Props) {
         </div>
 
         <div className="px-6 py-5 space-y-4">
-          {/* Segmented section control */}
-          <div className="flex rounded-lg bg-white/[0.06] p-0.5">
-            {SECTION_TABS.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setSection(id)}
-                disabled={saving}
-                className={cn(
-                  'flex-1 rounded-md py-1.5 text-[12px] font-medium transition-colors',
-                  section === id ? 'bg-white text-black' : 'text-white/50 hover:text-white/80'
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
           {/* Thumbnail */}
           <div className="overflow-hidden rounded-xl bg-black/40">
             {item.mediaType === 'video' ? (

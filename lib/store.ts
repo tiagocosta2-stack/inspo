@@ -19,6 +19,9 @@ export async function getAllImages(): Promise<InspireItem[]> {
 }
 
 export async function addImage(item: InspireItem): Promise<void> {
+  // Delete first to guarantee clean overwrite
+  const { blobs } = await list({ prefix: `${META_PREFIX}${item.id}` });
+  if (blobs.length > 0) await del(blobs.map((b) => b.url));
   await put(`${META_PREFIX}${item.id}.json`, JSON.stringify(item), {
     access: 'public',
     contentType: 'application/json',

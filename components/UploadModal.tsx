@@ -242,20 +242,24 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
               className="border-white/[0.1] bg-white/[0.04] text-white placeholder:text-white/20 focus-visible:ring-white/20" />
           </div>
 
-          {/* Github Repo */}
-          <div className="space-y-1.5">
-            <Label className="text-[12px] text-white/50">Github Repo <span className="text-white/25">(optional)</span></Label>
-            <Input value={githubRepo} onChange={(e) => setGithubRepo(e.target.value)}
-              placeholder="e.g. github.com/org/repo" disabled={uploading}
-              className="border-white/[0.1] bg-white/[0.04] text-white placeholder:text-white/20 focus-visible:ring-white/20" />
-          </div>
+          {/* Github Repo & Prototype URL — only for non-inspo sections */}
+          {section !== 'inspo' && (
+            <>
+              <div className="space-y-1.5">
+                <Label className="text-[12px] text-white/50">Github Repo <span className="text-white/25">(optional)</span></Label>
+                <Input value={githubRepo} onChange={(e) => setGithubRepo(e.target.value)}
+                  placeholder="e.g. github.com/org/repo" disabled={uploading}
+                  className="border-white/[0.1] bg-white/[0.04] text-white placeholder:text-white/20 focus-visible:ring-white/20" />
+              </div>
 
-          <div className="space-y-1.5">
-            <Label className="text-[12px] text-white/50">Prototype URL <span className="text-white/25">(optional)</span></Label>
-            <Input value={prototypeUrl} onChange={(e) => setPrototypeUrl(e.target.value)}
-              placeholder="e.g. https://myapp.vercel.app" disabled={uploading}
-              className="border-white/[0.1] bg-white/[0.04] text-white placeholder:text-white/20 focus-visible:ring-white/20" />
-          </div>
+              <div className="space-y-1.5">
+                <Label className="text-[12px] text-white/50">Prototype URL <span className="text-white/25">(optional)</span></Label>
+                <Input value={prototypeUrl} onChange={(e) => setPrototypeUrl(e.target.value)}
+                  placeholder="e.g. https://myapp.vercel.app" disabled={uploading}
+                  className="border-white/[0.1] bg-white/[0.04] text-white placeholder:text-white/20 focus-visible:ring-white/20" />
+              </div>
+            </>
+          )}
 
           {/* Progress indicator */}
           {uploading && (

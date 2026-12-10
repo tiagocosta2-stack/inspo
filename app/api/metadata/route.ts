@@ -3,20 +3,31 @@ import { addImage, deleteImage } from '@/lib/store';
 import { InspireItem } from '@/lib/types';
 
 export async function POST(request: NextRequest) {
-  const item = (await request.json()) as InspireItem;
-  await addImage(item);
-  return NextResponse.json(item);
+  try {
+    const item = (await request.json()) as InspireItem;
+    await addImage(item);
+    return NextResponse.json(item);
+  } catch (error) {
+    return NextResponse.json({ error: String(error) }, { status: 500 });
+  }
 }
 
 export async function PUT(request: NextRequest) {
-  const item = (await request.json()) as InspireItem;
-  // Overwrite the existing metadata blob (addImage uses addRandomSuffix: false)
-  await addImage(item);
-  return NextResponse.json(item);
+  try {
+    const item = (await request.json()) as InspireItem;
+    await addImage(item);
+    return NextResponse.json(item);
+  } catch (error) {
+    return NextResponse.json({ error: String(error) }, { status: 500 });
+  }
 }
 
 export async function DELETE(request: NextRequest) {
-  const { id } = await request.json();
-  await deleteImage(id);
-  return NextResponse.json({ ok: true });
+  try {
+    const { id } = await request.json();
+    await deleteImage(id);
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return NextResponse.json({ error: String(error) }, { status: 500 });
+  }
 }
