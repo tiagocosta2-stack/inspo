@@ -232,9 +232,9 @@ export default function ImageDetail({ image, onClose, onUpdated, onDeleted }: Pr
           </button>
 
           {current.mediaType === 'repo' ? (
-            current.repoMeta?.homepage ? (
+            current.prototypeUrl ?? current.repoMeta?.homepage ? (
               <iframe
-                src={current.repoMeta.homepage}
+                src={current.prototypeUrl ?? current.repoMeta?.homepage ?? ''}
                 className="h-full w-full rounded-2xl"
                 sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                 title={current.title}

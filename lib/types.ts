@@ -36,6 +36,7 @@ export interface InspireItem {
   githubRepo?: string;
   comments?: Comment[];
   repoMeta?: RepoMeta;
+  prototypeUrl?: string;
 }
 
 // Legacy alias

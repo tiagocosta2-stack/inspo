@@ -31,6 +31,7 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
   const [product, setProduct] = useState('');
   const [section, setSection] = useState<'inspo' | 'our-work'>('our-work');
   const [githubRepo, setGithubRepo] = useState('');
+  const [prototypeUrl, setPrototypeUrl] = useState('');
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,6 +96,7 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
           section,
           githubRepo: githubRepo.trim(),
           repoMeta: repoMeta ?? undefined,
+          prototypeUrl: prototypeUrl.trim() || repoMeta?.homepage || undefined,
         };
         const res = await fetch('/api/metadata', {
           method: 'POST',
@@ -127,6 +129,7 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
         tags: EMPTY_TAGS,
         section,
         githubRepo: section === 'our-work' && githubRepo.trim() ? githubRepo.trim() : undefined,
+        prototypeUrl: prototypeUrl.trim() || undefined,
       };
 
       const res = await fetch('/api/metadata', {
@@ -235,6 +238,15 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
               <Label className="text-[12px] text-white/50">Github Repo <span className="text-white/25">(optional)</span></Label>
               <Input value={githubRepo} onChange={(e) => setGithubRepo(e.target.value)}
                 placeholder="e.g. github.com/org/repo" disabled={uploading}
+                className="border-white/[0.1] bg-white/[0.04] text-white placeholder:text-white/20 focus-visible:ring-white/20" />
+            </div>
+          )}
+
+          {section === 'our-work' && (
+            <div className="space-y-1.5">
+              <Label className="text-[12px] text-white/50">Prototype URL <span className="text-white/25">(optional)</span></Label>
+              <Input value={prototypeUrl} onChange={(e) => setPrototypeUrl(e.target.value)}
+                placeholder="e.g. https://myapp.vercel.app" disabled={uploading}
                 className="border-white/[0.1] bg-white/[0.04] text-white placeholder:text-white/20 focus-visible:ring-white/20" />
             </div>
           )}
