@@ -231,15 +231,14 @@ export default function ImageDetail({ image, onClose, onUpdated, onDeleted }: Pr
             <X className="h-4 w-4 text-black" strokeWidth={2.5} />
           </button>
 
-          {current.mediaType === 'repo' ? (
-            current.prototypeUrl ?? current.repoMeta?.homepage ? (
+          {current.prototypeUrl ?? (current.mediaType === 'repo' ? current.repoMeta?.homepage : null) ? (
               <iframe
                 src={current.prototypeUrl ?? current.repoMeta?.homepage ?? ''}
                 className="h-full w-full rounded-2xl"
                 sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                 title={current.title}
               />
-            ) : (
+          ) : current.mediaType === 'repo' ? (
               <div className="flex flex-col items-center gap-4 text-center">
                 <p className="text-[15px] text-white/50">No live prototype URL found for this repo.</p>
                 {current.url && (
@@ -249,7 +248,6 @@ export default function ImageDetail({ image, onClose, onUpdated, onDeleted }: Pr
                   </a>
                 )}
               </div>
-            )
           ) : current.mediaType === 'video' ? (
             <video src={current.url} controls autoPlay loop muted
               className="max-h-[88vh] max-w-full rounded-2xl shadow-2xl" />

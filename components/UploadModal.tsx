@@ -8,6 +8,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { X, Upload, Loader2 } from 'lucide-react';
 import { InspireItem, MediaTags, getMediaType, ACCEPTED_TYPES } from '@/lib/types';
+
+type SectionValue = 'our-work' | 'inspo' | 'resources';
+
+const SECTION_TABS: { id: SectionValue; label: string }[] = [
+  { id: 'our-work', label: 'My work' },
+  { id: 'inspo', label: 'Inspo' },
+  { id: 'resources', label: 'Resources' },
+];
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -29,7 +37,7 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
   const [mediaType, setMediaType] = useState<'image' | 'video'>('image');
   const [title, setTitle] = useState('');
   const [product, setProduct] = useState('');
-  const [section, setSection] = useState<'inspo' | 'our-work'>('our-work');
+  const [section, setSection] = useState<SectionValue>('our-work');
   const [githubRepo, setGithubRepo] = useState('');
   const [prototypeUrl, setPrototypeUrl] = useState('');
   const [dragging, setDragging] = useState(false);
@@ -161,6 +169,24 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
         </div>
 
         <div className="px-6 py-5 space-y-4">
+          {/* Section segmented control */}
+          <div className="flex rounded-lg bg-white/[0.06] p-0.5">
+            {SECTION_TABS.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setSection(id)}
+                disabled={uploading}
+                className={cn(
+                  'flex-1 rounded-md py-1.5 text-[12px] font-medium transition-colors',
+                  section === id ? 'bg-white text-black' : 'text-white/50 hover:text-white/80'
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
           {/* Drop zone / preview */}
           {!file ? (
             <div
@@ -214,42 +240,20 @@ export default function UploadModal({ initialFile, onClose, onUploaded }: Props)
               className="border-white/[0.1] bg-white/[0.04] text-white placeholder:text-white/20 focus-visible:ring-white/20" />
           </div>
 
-          {/* Section */}
-          <div className="flex items-center justify-between">
-            <Label className="text-[12px] text-white/50">My work</Label>
-            <button
-              type="button"
-              onClick={() => setSection(section === 'inspo' ? 'our-work' : 'inspo')}
-              disabled={uploading}
-              className={cn(
-                'relative h-[26px] w-[46px] rounded-full transition-colors duration-200',
-                section === 'our-work' ? 'bg-[#FF6B2B]' : 'bg-white/20'
-              )}
-            >
-              <span className={cn(
-                'absolute top-[3px] h-5 w-5 rounded-full transition-transform duration-200',
-                section === 'our-work' ? 'translate-x-[23px] bg-white' : 'translate-x-[3px] bg-white'
-              )} />
-            </button>
+          {/* Github Repo */}
+          <div className="space-y-1.5">
+            <Label className="text-[12px] text-white/50">Github Repo <span className="text-white/25">(optional)</span></Label>
+            <Input value={githubRepo} onChange={(e) => setGithubRepo(e.target.value)}
+              placeholder="e.g. github.com/org/repo" disabled={uploading}
+              className="border-white/[0.1] bg-white/[0.04] text-white placeholder:text-white/20 focus-visible:ring-white/20" />
           </div>
 
-          {/* Github Repo — only shown for "our-work" */}          {section === 'our-work' && (
-            <div className="space-y-1.5">
-              <Label className="text-[12px] text-white/50">Github Repo <span className="text-white/25">(optional)</span></Label>
-              <Input value={githubRepo} onChange={(e) => setGithubRepo(e.target.value)}
-                placeholder="e.g. github.com/org/repo" disabled={uploading}
-                className="border-white/[0.1] bg-white/[0.04] text-white placeholder:text-white/20 focus-visible:ring-white/20" />
-            </div>
-          )}
-
-          {section === 'our-work' && (
-            <div className="space-y-1.5">
-              <Label className="text-[12px] text-white/50">Prototype URL <span className="text-white/25">(optional)</span></Label>
-              <Input value={prototypeUrl} onChange={(e) => setPrototypeUrl(e.target.value)}
-                placeholder="e.g. https://myapp.vercel.app" disabled={uploading}
-                className="border-white/[0.1] bg-white/[0.04] text-white placeholder:text-white/20 focus-visible:ring-white/20" />
-            </div>
-          )}
+          <div className="space-y-1.5">
+            <Label className="text-[12px] text-white/50">Prototype URL <span className="text-white/25">(optional)</span></Label>
+            <Input value={prototypeUrl} onChange={(e) => setPrototypeUrl(e.target.value)}
+              placeholder="e.g. https://myapp.vercel.app" disabled={uploading}
+              className="border-white/[0.1] bg-white/[0.04] text-white placeholder:text-white/20 focus-visible:ring-white/20" />
+          </div>
 
           {/* Progress indicator */}
           {uploading && (

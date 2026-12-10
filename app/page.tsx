@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { Upload } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 
-type Section = 'inspo' | 'our-work';
+type Section = 'inspo' | 'our-work' | 'resources';
 type MediaFilter = 'all' | 'repo' | 'video' | 'image';
 
 const MEDIA_FILTERS: { id: MediaFilter; label: string }[] = [
@@ -118,8 +118,9 @@ export default function HomePage() {
   }, [showUpload]);
 
   const filtered = images.filter((img) => {
-    if (section === 'inspo' && img.section === 'our-work') return false;
+    if (section === 'inspo' && img.section !== 'inspo') return false;
     if (section === 'our-work' && img.section !== 'our-work') return false;
+    if (section === 'resources' && img.section !== 'resources') return false;
     if (mediaFilter === 'repo' && img.mediaType !== 'repo') return false;
     if (mediaFilter === 'video' && img.mediaType !== 'video') return false;
     if (mediaFilter === 'image' && img.mediaType !== 'image') return false;
@@ -174,11 +175,16 @@ export default function HomePage() {
 
         <p className="mb-2 text-[11px] font-medium uppercase tracking-widest text-white/30">Resources</p>
         <nav className="flex flex-col gap-0.5">
-          {['Figma files', 'Guidelines', 'Templates'].map((item) => (
-            <span key={item} className="rounded-lg px-2 py-1.5 text-[13px] text-white/30 cursor-default">
-              {item}
-            </span>
-          ))}
+          <button
+            onClick={() => setSection('resources')}
+            className={cn(
+              'flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] transition-colors',
+              section === 'resources' ? 'font-semibold text-white' : 'text-white/50 hover:text-white/80'
+            )}
+          >
+            Resources
+            {section === 'resources' && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+          </button>
         </nav>
       </aside>
 
